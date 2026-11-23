@@ -1,5 +1,6 @@
 import "server-only";
-import { generateText, Output } from "ai";
+import { generateText, Output, type LanguageModel } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import type { Insumo } from "./db";
 
@@ -22,6 +23,12 @@ const resultadoSchema = z.object({
     .describe("preguntas cortas para el coordinador cuando algo no quedó claro (cantidad, producto ambiguo). Vacío si todo está claro."),
 });
 
+// Con ANTHROPIC_API_KEY usa la API de Anthropic directo; si no, Vercel AI Gateway.
+function modelo(): LanguageModel {
+  if (process.env.ANTHROPIC_API_KEY) return anthropic(process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5");
+  return process.env.AI_MODEL ?? "anthropic/claude-haiku-5.5";
+}
+
 export type ItemInterpretado = z.infer<typeof itemSchema>;
 export type Interpretacion = z.infer<typeof resultadoSchema>;
 
@@ -29,7 +36,7 @@ export async function interpretarPedido(texto: string, catalogo: Insumo[]): Prom
   const lista = catalogo.map((i) => `${i.id} | ${i.nombre} | ${i.unidad} | ${i.categoria}`).join("\n");
 
   const { output } = await generateText({
-    model: process.env.AI_MODEL ?? "anthropic/claude-haiku-5.5",
+    model: modelo(),
     output: Output.object({ schema: resultadoSchema }),
     system: `Sos el asistente de Compras de Gedyt, un centro de salud digestiva en Buenos Aires.
 Un coordinador de sede escribe en lenguaje informal (español rioplatense) qué insumos generales le faltan.
