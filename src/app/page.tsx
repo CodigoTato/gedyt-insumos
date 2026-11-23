@@ -2,53 +2,92 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { isAuthed } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
-import { Header } from "@/components/Header";
+import { Header, Logo } from "@/components/Header";
 
 async function HomeContent() {
-  const authed = await isAuthed();
-
-  if (!authed) {
+  if (!(await isAuthed())) {
     return (
-      <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-6 px-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-accent">Insumos Gedyt</h1>
-          <p className="mt-1 text-muted">Pedidos de insumos de las sedes.</p>
+      <main className="grid min-h-dvh place-items-center px-4 py-10">
+        <div className="grid w-full max-w-sm gap-8 rounded-3xl border border-line bg-surface p-8 shadow-soft">
+          <div className="grid gap-4">
+            <Logo className="justify-self-start" />
+            <div>
+              <h1 className="font-display text-2xl font-bold text-brand-deep">Insumos de sedes</h1>
+              <p className="mt-1 text-muted">Pedí lo que falta en tu sede en un minuto.</p>
+            </div>
+          </div>
+          <LoginForm />
         </div>
-        <LoginForm />
       </main>
     );
   }
 
   return (
     <>
-      <Header titulo="Inicio" volver={false} />
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-8">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-balance">¿Qué necesitás hacer?</h1>
-          <p className="mt-1 max-w-prose text-muted">
-            Las sedes piden lo que les falta escribiéndolo como les sale. Compras ve todos los pedidos juntos.
+      <Header />
+      <main className="mx-auto grid max-w-5xl gap-10 px-4 py-10 sm:py-14">
+        <section className="grid gap-4">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand">Compras no productivas · Habituales</p>
+          <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight text-brand-deep sm:text-5xl">
+            Lo que falta en la sede, pedido en un solo mensaje.
+          </h1>
+          <p className="max-w-xl text-lg text-muted">
+            Escribilo como te sale. La app arma el pedido, vos lo revisás y Compras lo recibe ordenado por sede y por artículo.
           </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Link
+        </section>
+
+        <section className="grid gap-4 sm:grid-cols-2">
+          <Card
             href="/pedir"
-            className="group grid gap-2 rounded-lg border border-line bg-surface p-5 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="text-xs font-medium uppercase tracking-wider text-muted">Coordinadores de sede</span>
-            <span className="font-display text-2xl font-bold group-hover:text-accent">Hacer un pedido →</span>
-            <span className="text-sm text-muted">Escribí qué falta. La IA arma el pedido y vos lo confirmás.</span>
-          </Link>
-          <Link
+            etiqueta="Coordinadores de sede"
+            titulo="Hacer un pedido"
+            texto="Librería, supermercado y limpieza. Varios artículos en un solo pedido."
+            principal
+          />
+          <Card
             href="/compras"
-            className="group grid gap-2 rounded-lg border border-line bg-surface p-5 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="text-xs font-medium uppercase tracking-wider text-muted">Compras</span>
-            <span className="font-display text-2xl font-bold group-hover:text-accent">Tablero de pedidos →</span>
-            <span className="text-sm text-muted">Todo lo pendiente por insumo y por sede. Marcá lo comprado y lo entregado.</span>
-          </Link>
-        </div>
+            etiqueta="Departamento de Compras"
+            titulo="Ver pedidos"
+            texto="Todo lo pendiente sumado por artículo y separado por sede."
+          />
+        </section>
+
+        <section className="grid gap-3 rounded-3xl bg-surface-2 p-6 sm:grid-cols-3">
+          <Paso n="1" titulo="Escribís" texto="“En Juncal faltan 2 yerbas y biromes.”" />
+          <Paso n="2" titulo="Revisás" texto="La app lo convierte en artículos con cantidad y urgencia." />
+          <Paso n="3" titulo="Compras recibe" texto="Un tablero con todas las sedes juntas." />
+        </section>
       </main>
     </>
+  );
+}
+
+function Card({ href, etiqueta, titulo, texto, principal = false }: { href: string; etiqueta: string; titulo: string; texto: string; principal?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`group grid content-start gap-3 rounded-3xl p-7 shadow-soft transition-transform hover:-translate-y-0.5 ${
+        principal ? "bg-brand text-brand-fg" : "border border-line bg-surface"
+      }`}
+    >
+      <span className={`text-xs font-semibold uppercase tracking-[0.14em] ${principal ? "opacity-80" : "text-muted"}`}>{etiqueta}</span>
+      <span className="font-display text-2xl font-bold">
+        {titulo} <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
+      </span>
+      <span className={principal ? "opacity-90" : "text-muted"}>{texto}</span>
+    </Link>
+  );
+}
+
+function Paso({ n, titulo, texto }: { n: string; titulo: string; texto: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface font-display text-sm font-bold text-brand">{n}</span>
+      <div>
+        <p className="font-semibold">{titulo}</p>
+        <p className="text-sm text-muted">{texto}</p>
+      </div>
+    </div>
   );
 }
 

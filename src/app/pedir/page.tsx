@@ -4,24 +4,21 @@ import { getInsumos, getSedes } from "@/lib/db";
 import { Header } from "@/components/Header";
 import { PedidoForm } from "@/components/PedidoForm";
 
-
 async function PedirContent() {
   await requireAuth();
   const [sedes, insumos] = await Promise.all([getSedes(), getInsumos()]);
-  return (
-    <>
-      <Header titulo="Nuevo pedido" />
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <PedidoForm sedes={sedes} insumos={insumos} />
-      </main>
-    </>
-  );
+  return <PedidoForm sedes={sedes} insumos={insumos} />;
 }
 
 export default function PedirPage() {
   return (
-    <Suspense fallback={<p className="px-4 py-10 text-center text-muted">Cargando…</p>}>
-      <PedirContent />
-    </Suspense>
+    <>
+      <Header seccion="pedir" />
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+        <Suspense fallback={<p className="py-10 text-center text-muted">Cargando…</p>}>
+          <PedirContent />
+        </Suspense>
+      </main>
+    </>
   );
 }

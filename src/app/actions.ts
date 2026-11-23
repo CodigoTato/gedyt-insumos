@@ -37,7 +37,9 @@ export async function interpretar(
 
 const pedidoSchema = z.object({
   sede_id: z.string().min(1, "Elegí la sede."),
+  sector: z.string().trim().min(2, "Escribí el sector.").max(80),
   solicitante: z.string().trim().min(2, "Escribí tu nombre.").max(80),
+  autoriza: z.string().trim().min(2, "Escribí quién autoriza el pedido.").max(80),
   texto_original: z.string().max(2000),
   items: z.array(itemSchema.extend({ descripcion: z.string().trim().min(1) })).min(1, "El pedido no tiene ítems."),
 });
@@ -53,7 +55,7 @@ export async function confirmarPedido(
     const client = db();
     const { data: pedido, error } = await client
       .from("pedidos")
-      .insert({ sede_id: p.sede_id, solicitante: p.solicitante, texto_original: p.texto_original })
+      .insert({ sede_id: p.sede_id, sector: p.sector, solicitante: p.solicitante, autoriza: p.autoriza, texto_original: p.texto_original })
       .select("id")
       .single();
     if (error) throw error;
@@ -64,7 +66,10 @@ export async function confirmarPedido(
         descripcion: i.descripcion,
         cantidad: i.cantidad,
         unidad: i.unidad,
-        urgente: i.urgente,
+        caracteristicas: i.caracteristicas,
+        urgencia: i.urgencia,
+        clasificacion: "no_productiva",
+        tipo: "habitual",
       })),
     );
     if (e2) throw e2;

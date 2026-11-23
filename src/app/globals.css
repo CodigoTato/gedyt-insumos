@@ -1,38 +1,47 @@
 @import "tailwindcss";
 
+/* Paleta Gedyt: azul del logo + azul marino de la papelería, sobre fondos claros y calmos */
 :root {
-  --bg: #f4f7f8;
+  --bg: #f4f6fb;
   --surface: #ffffff;
-  --fg: #16252c;
-  --muted: #5a6b73;
-  --line: #d5dee2;
-  --accent: #0e7c86;
-  --accent-fg: #ffffff;
-  --accent-soft: #e0f2f3;
-  --warn: #9a5a00;
-  --warn-soft: #fdf0dc;
-  --ok: #1f7a3a;
-  --ok-soft: #e2f4e7;
-  --bad: #b3261e;
-  --bad-soft: #fbe4e2;
+  --surface-2: #eef2fb;
+  --fg: #15203b;
+  --muted: #5b6784;
+  --line: #e2e7f2;
+  --brand: #2747b6;
+  --brand-deep: #1d2f64;
+  --brand-soft: #e6ecfb;
+  --brand-fg: #ffffff;
+  --logo-bg: transparent;
+  --ok: #1d7f63;
+  --ok-soft: #e2f4ed;
+  --warn: #9a5b00;
+  --warn-soft: #fdf1dc;
+  --bad: #b8342a;
+  --bad-soft: #fce8e6;
+  --shadow: 0 1px 2px rgb(21 32 59 / 0.04), 0 8px 24px -12px rgb(21 32 59 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f181c;
-    --surface: #16232a;
-    --fg: #e3ecef;
-    --muted: #93a5ad;
-    --line: #2a3b43;
-    --accent: #4cc3cc;
-    --accent-fg: #06262a;
-    --accent-soft: #12363a;
-    --warn: #f0b35a;
+    --bg: #0c1326;
+    --surface: #131c35;
+    --surface-2: #19243f;
+    --fg: #e7ebf6;
+    --muted: #9aa5c2;
+    --line: #26314d;
+    --brand: #8ea5ff;
+    --brand-deep: #c9d3ff;
+    --brand-soft: #1d2950;
+    --brand-fg: #0c1326;
+    --logo-bg: #ffffff;
+    --ok: #6fd3b0;
+    --ok-soft: #12352c;
+    --warn: #f2b65c;
     --warn-soft: #3a2a12;
-    --ok: #7fd69a;
-    --ok-soft: #173322;
-    --bad: #ff8a80;
+    --bad: #ff8f85;
     --bad-soft: #3d1b19;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
     color-scheme: dark;
   }
 }
@@ -40,24 +49,87 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accent-fg: var(--accent-fg);
-  --color-accent-soft: var(--accent-soft);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-fg: var(--brand-fg);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --font-sans: var(--font-plex-sans);
-  --font-display: var(--font-plex-condensed);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-montserrat);
+  --shadow-soft: var(--shadow);
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
   font-variant-numeric: tabular-nums;
+}
+
+.logo-wrap {
+  background: var(--logo-bg);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* Campos de formulario: un solo estilo para toda la app */
+.field {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0.7rem 0.9rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-fg);
+  padding: 0.75rem 1.4rem;
+  font-weight: 600;
+  transition: filter 0.15s, transform 0.15s;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-primary:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0.6rem 1.1rem;
+  font-weight: 500;
+}
+.btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }
