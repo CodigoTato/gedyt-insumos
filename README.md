@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Insumos de sedes · Gedyt
 
-## Getting Started
+App para que las sedes de Gedyt pidan insumos generales escribiendo en lenguaje libre. La IA arma el pedido, el coordinador lo confirma y Compras lo ve en un tablero.
 
-First, run the development server:
+- **Producción:** https://gedyt-insumos.vercel.app
+- **Qué hace y por qué:** ver [SPEC.md](SPEC.md)
+- Proyecto del programa AI-Centric Management (IAE, Universidad Austral), entregable B2.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Cómo está armada
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Pieza | Para qué | Dónde |
+|---|---|---|
+| **Next.js 16** | Las pantallas y la lógica del servidor | `src/` |
+| **Supabase** | La base compartida: sedes, catálogo, pedidos y PIN | Proyecto `aicm-curso` |
+| **Vercel** | Publica la app y guarda las claves | Proyecto `gedyt-insumos` |
+| **Claude Haiku** | Convierte el texto libre en artículos del catálogo | `src/lib/ai.ts` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Pantallas:
+- `/` entrada con PIN y menú según el rol.
+- `/pedir` el pedido en texto libre, la revisión y la confirmación.
+- `/mis-pedidos` (sede) el estado de los pedidos de la sede.
+- `/compras` (admin) el tablero por artículo y por sede, con los cambios de estado.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Correrla en tu compu
 
-## Learn More
+1. `npm install`
+2. Copiar `.env.example` a `.env.local` y completar:
+   - `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`: en Supabase → Project Settings → API Keys.
+   - `SESSION_SECRET`: cualquier texto largo al azar (`openssl rand -hex 32`).
+   - La IA: `ANTHROPIC_API_KEY` (clave de console.anthropic.com) o, con Vercel AI Gateway, `vercel env pull`.
+3. `npm run dev` y abrir http://localhost:3000
 
-To learn more about Next.js, take a look at the following resources:
+## Base de datos
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Se crea corriendo, en este orden, en el SQL Editor de Supabase o con `supabase db query --remote=<ref> -f <archivo>`:
+1. `supabase/schema.sql`: tablas, reglas de acceso (RLS), las 16 sedes y el catálogo.
+2. `supabase/accesos.sql`: la tabla de PIN y la función `verificar_pin`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Los PIN no están en el repo. Se cargan cifrados con `extensions.crypt('<pin>', extensions.gen_salt('bf'))`, y la lista para repartir se guarda fuera del repo.
 
-## Deploy on Vercel
+## Publicar
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`vercel deploy --prod`. Las variables de entorno de producción se cargan en Vercel → Settings → Environment Variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SESSION_SECRET` y la de la IA.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Seguridad (los seis chequeos de la Jornada 3)
+
+1. **RLS activado en todas las tablas.** `accesos` no tiene ninguna política: no se lee desde afuera.
+2. **Probado con dos usuarios.** El PIN de INEBA ve solo los pedidos de INEBA; el de otra sede no los ve; un PIN de sede que entra a `/compras` vuelve al inicio.
+3. **Datos con la clave publicable.** La app usa solo la publishable, y siempre desde el servidor.
+4. **Ningún secreto con `NEXT_PUBLIC_`.** Las claves viven en Vercel y solo las lee el servidor.
+5. **`.env.local` en `.gitignore`** y repo privado.
+6. **Base al día y `npm run build` verde.**
+
+La sesión es una cookie `httpOnly` firmada con `SESSION_SECRET`: dice el rol y la sede, y no se puede falsificar a mano.
