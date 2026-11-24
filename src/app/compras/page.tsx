@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireAuth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { db, type EstadoItem } from "@/lib/db";
 import { cambiarEstado } from "@/app/actions";
 import { Header } from "@/components/Header";
@@ -50,7 +50,7 @@ function Urg({ u }: { u: Urgencia }) {
 }
 
 async function ComprasContent({ searchParams }: { searchParams: PageProps<"/compras">["searchParams"] }) {
-  await requireAuth();
+  await requireAdmin();
   const sp = await searchParams;
   const estado = (TABS.find((t) => t.id === sp.estado)?.id ?? "pendiente") as EstadoItem;
 
@@ -204,7 +204,7 @@ function Stat({ label, value, alerta = false }: { label: string; value: number; 
   return (
     <div className={`rounded-3xl p-4 shadow-soft sm:p-5 ${alerta ? "bg-bad-soft" : "bg-surface"}`}>
       <div className={`text-xs font-semibold uppercase tracking-wider ${alerta ? "text-bad" : "text-muted"}`}>{label}</div>
-      <div className={`mt-1 font-display text-3xl font-bold ${alerta ? "text-bad" : "text-brand-deep"}`}>{value}</div>
+      <div className={`mt-1 font-display text-3xl font-bold ${alerta ? "text-bad" : "text-accent-ink"}`}>{value}</div>
     </div>
   );
 }

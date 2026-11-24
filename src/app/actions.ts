@@ -3,19 +3,36 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isAuthed, pinMatches, setAuthCookie } from "@/lib/auth";
+import { cerrarSesion, getSesion, iniciarSesion, sesionParaPin, type Sesion } from "@/lib/auth";
 import { db, getInsumos, type EstadoItem } from "@/lib/db";
 import { interpretarPedido, itemSchema, type Interpretacion } from "@/lib/ai";
 
 export async function login(_prev: { error?: string } | undefined, formData: FormData) {
   const pin = String(formData.get("pin") ?? "");
-  if (!pinMatches(pin)) return { error: "El PIN no es correcto. Pedíselo a la Gerencia de Operaciones." };
-  await setAuthCookie();
+  let sesion: Sesion | null = null;
+  try {
+    sesion = await sesionParaPin(pin);
+  } catch (e) {
+    console.error("login", e);
+    return { error: "No se pudo verificar el PIN. Probá de nuevo en un momento." };
+  }
+  if (!sesion) {
+    await new Promise((r) => setTimeout(r, 800)); // frena a quien prueba PIN al azar
+    return { error: "El PIN no es correcto. Pedíselo a la Gerencia de Operaciones." };
+  }
+  await iniciarSesion(sesion);
   redirect("/");
 }
 
-async function guard() {
-  if (!(await isAuthed())) throw new Error("Tu sesión venció. Volvé a la página de inicio e ingresá el PIN.");
+export async function salir() {
+  await cerrarSesion();
+  redirect("/");
+}
+
+async function guard(): Promise<Sesion> {
+  const s = await getSesion();
+  if (!s) throw new Error("Tu sesión venció. Volvé a la página de inicio e ingresá el PIN.");
+  return s;
 }
 
 export async function interpretar(
@@ -48,8 +65,9 @@ export async function confirmarPedido(
   input: z.infer<typeof pedidoSchema>,
 ): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   try {
-    await guard();
-    const parsed = pedidoSchema.safeParse(input);
+    const sesion = await guard();
+    // Un PIN de sede solo puede pedir para su propia sede, diga lo que diga el formulario.
+    const parsed = pedidoSchema.safeParse(sesion.rol === "sede" ? { ...input, sede_id: sesion.sedeId } : input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá el pedido." };
     const p = parsed.data;
     const client = db();
@@ -74,6 +92,7 @@ export async function confirmarPedido(
     );
     if (e2) throw e2;
     revalidatePath("/compras");
+    revalidatePath("/mis-pedidos");
     return { ok: true, id: pedido.id };
   } catch (e) {
     console.error("confirmarPedido", e);
@@ -84,7 +103,8 @@ export async function confirmarPedido(
 const estados: EstadoItem[] = ["pendiente", "comprado", "entregado", "rechazado"];
 
 export async function cambiarEstado(itemIds: number[], estado: EstadoItem) {
-  await guard();
+  const sesion = await guard();
+  if (sesion.rol !== "admin") throw new Error("Solo Compras puede cambiar el estado de un pedido.");
   if (!estados.includes(estado) || itemIds.length === 0) return;
   const { error } = await db()
     .from("pedido_items")
@@ -92,4 +112,5 @@ export async function cambiarEstado(itemIds: number[], estado: EstadoItem) {
     .in("id", itemIds);
   if (error) throw error;
   revalidatePath("/compras");
+  revalidatePath("/mis-pedidos");
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { confirmarPedido, interpretar } from "@/app/actions";
 import type { Insumo, Sede } from "@/lib/db";
 
@@ -31,8 +32,10 @@ type Campo = (typeof CAMPOS)[number];
 let seq = 0;
 const nuevaKey = () => `i${++seq}`;
 
-export function PedidoForm({ sedes, insumos }: { sedes: Sede[]; insumos: Insumo[] }) {
-  const [quien, setQuien] = useState<Record<Campo, string>>({ sede: "", sector: "", nombre: "", autoriza: "" });
+export function PedidoForm({ sedes, insumos, sedeFija }: { sedes: Sede[]; insumos: Insumo[]; sedeFija: Sede | null }) {
+  // Con PIN de sede, la sede viene fija y no se puede cambiar. Con PIN admin se elige.
+  const sedeFijaId = sedeFija?.id;
+  const [quien, setQuien] = useState<Record<Campo, string>>({ sede: sedeFijaId ?? "", sector: "", nombre: "", autoriza: "" });
   const [texto, setTexto] = useState("");
   const [items, setItems] = useState<Item[] | null>(null);
   const [derivados, setDerivados] = useState<Derivado[]>([]);
@@ -47,9 +50,9 @@ export function PedidoForm({ sedes, insumos }: { sedes: Sede[]; insumos: Insumo[
     try {
       const guardado = JSON.parse(localStorage.getItem("insumos.quien") ?? "{}");
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setQuien((q) => ({ ...q, ...guardado }));
+      setQuien((q) => ({ ...q, ...guardado, ...(sedeFijaId ? { sede: sedeFijaId } : {}) }));
     } catch {}
-  }, []);
+  }, [sedeFijaId]);
 
   function setCampo(c: Campo, v: string) {
     setQuien((q) => {
@@ -140,7 +143,14 @@ export function PedidoForm({ sedes, insumos }: { sedes: Sede[]; insumos: Insumo[
             {items?.length} {items?.length === 1 ? "artículo" : "artículos"} para {nombreSede}. Compras ya lo ve en su tablero.
           </p>
         </div>
-        <button onClick={reiniciar} className="btn-primary">Hacer otro pedido</button>
+        <div className="flex flex-wrap gap-3">
+          <button onClick={reiniciar} className="btn-primary">Hacer otro pedido</button>
+          {sedeFija && (
+            <Link href="/mis-pedidos" className="rounded-full border border-line px-5 py-2.5 font-semibold text-brand hover:bg-surface-2">
+              Ver mis pedidos
+            </Link>
+          )}
+        </div>
       </section>
     );
   }
@@ -158,10 +168,14 @@ export function PedidoForm({ sedes, insumos }: { sedes: Sede[]; insumos: Insumo[
       <Paso n={1} titulo="Quién pide" hecho={faltaQuien.length === 0}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo id="sede" label="Sede">
-            <select id="sede" value={quien.sede} onChange={(e) => setCampo("sede", e.target.value)} className="field">
-              <option value="">Elegí la sede</option>
-              {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-            </select>
+            {sedeFija ? (
+              <input id="sede" value={sedeFija.nombre} readOnly className="field bg-surface-2 font-semibold" />
+            ) : (
+              <select id="sede" value={quien.sede} onChange={(e) => setCampo("sede", e.target.value)} className="field">
+                <option value="">Elegí la sede</option>
+                {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+              </select>
+            )}
           </Campo>
           <Campo id="sector" label="Sector">
             <input id="sector" value={quien.sector} onChange={(e) => setCampo("sector", e.target.value)} placeholder="Ej.: Recepción" className="field" />
@@ -187,7 +201,7 @@ export function PedidoForm({ sedes, insumos }: { sedes: Sede[]; insumos: Insumo[
           className="field resize-y text-base"
         />
         <p className="text-sm text-muted">
-          Escribilo como te salga, todo junto. Solo librería, supermercado y limpieza: lo médico y el equipamiento siguen por el formulario de siempre.
+          Escribilo como te salga, todo junto. Solo librería, supermercado (incluye limpieza), imprenta y cajas de Archibaires: lo médico y el equipamiento siguen por el formulario de siempre.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={onInterpretar} disabled={texto.trim().length < 3 || interpretando} className="btn-primary">

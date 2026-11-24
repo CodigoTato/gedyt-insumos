@@ -5,9 +5,10 @@ import { Header } from "@/components/Header";
 import { PedidoForm } from "@/components/PedidoForm";
 
 async function PedirContent() {
-  await requireAuth();
+  const sesion = await requireAuth();
   const [sedes, insumos] = await Promise.all([getSedes(), getInsumos()]);
-  return <PedidoForm sedes={sedes} insumos={insumos} />;
+  const sedeFija = sesion.rol === "sede" ? (sedes.find((s) => s.id === sesion.sedeId) ?? null) : null;
+  return <PedidoForm sedes={sedes} insumos={insumos} sedeFija={sedeFija} />;
 }
 
 export default function PedirPage() {

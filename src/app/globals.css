@@ -1,42 +1,48 @@
 @import "tailwindcss";
 
-/* Paleta Gedyt: azul del logo + azul marino de la papelería, sobre fondos claros y calmos */
+/* Paleta Gedyt, tomada de gedyt.com.ar (colores globales del sitio):
+   azul marino #1E3E6B para barra, botones y títulos; blanco y gris claro #F0F0F0 de fondo;
+   verde agua #71BAB4 solo como acento (números destacados, detalles), como en el sitio. */
 :root {
-  --bg: #f4f6fb;
+  --bg: #f3f2f1;
   --surface: #ffffff;
-  --surface-2: #eef2fb;
-  --fg: #15203b;
-  --muted: #5b6784;
-  --line: #e2e7f2;
-  --brand: #2747b6;
-  --brand-deep: #1d2f64;
-  --brand-soft: #e6ecfb;
+  --surface-2: #f0f0f0;
+  --fg: #1e3e6b;
+  --muted: #5f676d;
+  --line: #e3e3e3;
+  --brand: #1e3e6b;
+  --brand-deep: #152d4f;
+  --brand-soft: #e6ecf4;
   --brand-fg: #ffffff;
+  --accent: #71bab4;
+  --accent-ink: #3f948d;
   --logo-bg: transparent;
-  --ok: #1d7f63;
-  --ok-soft: #e2f4ed;
+  --ok: #2e7d32;
+  --ok-soft: #e4f3e5;
   --warn: #9a5b00;
   --warn-soft: #fdf1dc;
   --bad: #b8342a;
   --bad-soft: #fce8e6;
-  --shadow: 0 1px 2px rgb(21 32 59 / 0.04), 0 8px 24px -12px rgb(21 32 59 / 0.12);
+  --shadow: 0 1px 2px rgb(30 62 107 / 0.05), 0 8px 24px -12px rgb(30 62 107 / 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0c1326;
-    --surface: #131c35;
-    --surface-2: #19243f;
-    --fg: #e7ebf6;
-    --muted: #9aa5c2;
-    --line: #26314d;
-    --brand: #8ea5ff;
-    --brand-deep: #c9d3ff;
-    --brand-soft: #1d2950;
-    --brand-fg: #0c1326;
+    --bg: #0f1d33;
+    --surface: #16294a;
+    --surface-2: #1c3157;
+    --fg: #eef2f7;
+    --muted: #a9b4c4;
+    --line: #2a4068;
+    --brand: #71bab4;
+    --brand-deep: #c4e6e2;
+    --brand-soft: #1f3a5c;
+    --brand-fg: #0f1d33;
+    --accent: #71bab4;
+    --accent-ink: #71bab4;
     --logo-bg: #ffffff;
-    --ok: #6fd3b0;
-    --ok-soft: #12352c;
+    --ok: #8fd694;
+    --ok-soft: #173a1c;
     --warn: #f2b65c;
     --warn-soft: #3a2a12;
     --bad: #ff8f85;
@@ -57,6 +63,8 @@
   --color-brand-deep: var(--brand-deep);
   --color-brand-soft: var(--brand-soft);
   --color-brand-fg: var(--brand-fg);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);

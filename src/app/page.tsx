@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { isAuthed } from "@/lib/auth";
+import { getSesion } from "@/lib/auth";
+import { getSedes } from "@/lib/db";
 import { LoginForm } from "@/components/LoginForm";
 import { Header, Logo } from "@/components/Header";
 
 async function HomeContent() {
-  if (!(await isAuthed())) {
+  const sesion = await getSesion();
+  if (!sesion) {
     return (
       <main className="grid min-h-dvh place-items-center px-4 py-10">
         <div className="grid w-full max-w-sm gap-8 rounded-3xl border border-line bg-surface p-8 shadow-soft">
@@ -22,12 +24,16 @@ async function HomeContent() {
     );
   }
 
+  const sede = sesion.rol === "sede" ? (await getSedes()).find((s) => s.id === sesion.sedeId)?.nombre : null;
+
   return (
     <>
       <Header />
       <main className="mx-auto grid max-w-5xl gap-10 px-4 py-10 sm:py-14">
         <section className="grid gap-4">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand">Compras no productivas · Habituales</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand">
+            {sede ? `Sede ${sede}` : "Compras no productivas · Habituales"}
+          </p>
           <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight text-brand-deep sm:text-5xl">
             Lo que falta en la sede, pedido en un solo mensaje.
           </h1>
@@ -41,15 +47,24 @@ async function HomeContent() {
             href="/pedir"
             etiqueta="Coordinadores de sede"
             titulo="Hacer un pedido"
-            texto="Librería, supermercado y limpieza. Varios artículos en un solo pedido."
+            texto="Librería, supermercado, imprenta y cajas de Archibaires. Varios artículos en un solo pedido."
             principal
           />
-          <Card
-            href="/compras"
-            etiqueta="Departamento de Compras"
-            titulo="Ver pedidos"
-            texto="Todo lo pendiente sumado por artículo y separado por sede."
-          />
+          {sesion.rol === "admin" ? (
+            <Card
+              href="/compras"
+              etiqueta="Departamento de Compras"
+              titulo="Ver pedidos"
+              texto="Todo lo pendiente sumado por artículo y separado por sede."
+            />
+          ) : (
+            <Card
+              href="/mis-pedidos"
+              etiqueta={`Sede ${sede ?? ""}`}
+              titulo="Mis pedidos"
+              texto="Lo que pidió tu sede y en qué estado está: pendiente, comprado o entregado."
+            />
+          )}
         </section>
 
         <section className="grid gap-3 rounded-3xl bg-surface-2 p-6 sm:grid-cols-3">
