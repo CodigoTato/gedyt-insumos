@@ -17,11 +17,27 @@ type Row = {
   pedido: { id: number; sector: string; solicitante: string; autoriza: string; creado_en: string; sede: { id: string; nombre: string } };
 };
 
-const TABS: { id: EstadoItem; label: string }[] = [
+type Tab = EstadoItem | "todos";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "todos", label: "Todos" },
   { id: "pendiente", label: "Pendientes" },
   { id: "comprado", label: "Comprados" },
   { id: "entregado", label: "Entregados" },
+  { id: "rechazado", label: "Rechazados" },
 ];
+
+// Semáforo del estado: la línea entera lleva el color, con una barra a la izquierda y la etiqueta escrita.
+const ESTADO: Record<EstadoItem, { label: string; fila: string; barra: string; pill: string; li: string }> = {
+  pendiente: { label: "Pedido", fila: "bg-warn-soft", barra: "shadow-[inset_5px_0_0_var(--warn)]", pill: "border border-line bg-surface text-fg", li: "border-warn bg-warn-soft" },
+  comprado: { label: "Comprado", fila: "bg-brand-soft", barra: "shadow-[inset_5px_0_0_var(--brand)]", pill: "border border-line bg-surface text-fg", li: "border-brand bg-brand-soft" },
+  entregado: { label: "Entregado", fila: "bg-ok-soft", barra: "shadow-[inset_5px_0_0_var(--ok)]", pill: "border border-line bg-surface text-fg", li: "border-ok bg-ok-soft" },
+  rechazado: { label: "Rechazado", fila: "bg-bad-soft", barra: "shadow-[inset_5px_0_0_var(--bad)]", pill: "border border-line bg-surface text-fg", li: "border-bad bg-bad-soft" },
+};
+const ORDEN_ESTADO: Record<EstadoItem, number> = { pendiente: 0, comprado: 1, entregado: 2, rechazado: 3 };
+
+function Pill({ e }: { e: EstadoItem }) {
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADO[e].pill}`}>{ESTADO[e].label}</span>;
+}
 
 const SIGUIENTE: Partial<Record<EstadoItem, { estado: EstadoItem; label: string }>> = {
   pendiente: { estado: "comprado", label: "Marcar comprado" },
@@ -40,11 +56,18 @@ const fecha = new Intl.DateTimeFormat("es-AR", {
 
 const fmtCant = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString("es-AR"));
 
+// La urgencia va con forma (no con color) para no confundirse con el semáforo del estado.
+const URG: Record<Urgencia, { forma: string; label: string }> = {
+  urgente: { forma: "▲", label: "Urgente" },
+  mediana: { forma: "◆", label: "Mediana" },
+  no_urgente: { forma: "○", label: "No urgente" },
+};
+
 function Urg({ u }: { u: Urgencia }) {
-  if (u === "no_urgente") return null;
   return (
-    <span className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${u === "urgente" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>
-      {u === "urgente" ? "Urgente" : "Mediana"}
+    <span className={`ml-2 inline-flex items-center gap-1 whitespace-nowrap text-xs ${u === "urgente" ? "font-bold text-fg" : "font-medium text-muted"}`}>
+      <span aria-hidden="true" className={u === "urgente" ? "text-sm" : ""}>{URG[u].forma}</span>
+      {URG[u].label}
     </span>
   );
 }
@@ -52,31 +75,30 @@ function Urg({ u }: { u: Urgencia }) {
 async function ComprasContent({ searchParams }: { searchParams: PageProps<"/compras">["searchParams"] }) {
   await requireAdmin();
   const sp = await searchParams;
-  const estado = (TABS.find((t) => t.id === sp.estado)?.id ?? "pendiente") as EstadoItem;
+  const estado: Tab = TABS.find((t) => t.id === sp.estado)?.id ?? "pendiente";
 
-  const { data, error } = await db()
+  let query = db()
     .from("pedido_items")
     .select(
       "id, descripcion, cantidad, unidad, caracteristicas, urgencia, estado, pedido:pedidos!inner(id, sector, solicitante, autoriza, creado_en, sede:sedes!inner(id, nombre))",
-    )
-    .eq("estado", estado)
-    .order("id", { ascending: false })
-    .limit(500);
+    );
+  if (estado !== "todos") query = query.eq("estado", estado);
+  const { data, error } = await query.order("id", { ascending: false }).limit(500);
   if (error) throw error;
   const rows = data as unknown as Row[];
 
-  type Grupo = { descripcion: string; unidad: string; total: number; urgencia: Urgencia; ids: number[]; sedes: Map<string, number> };
+  type Grupo = { descripcion: string; unidad: string; estado: EstadoItem; total: number; urgencia: Urgencia; ids: number[]; sedes: Map<string, number> };
   const porArticulo = new Map<string, Grupo>();
   for (const r of rows) {
-    const k = `${r.descripcion.toLowerCase()}|${r.unidad.toLowerCase()}`;
-    const g: Grupo = porArticulo.get(k) ?? { descripcion: r.descripcion, unidad: r.unidad, total: 0, urgencia: "no_urgente", ids: [], sedes: new Map<string, number>() };
+    const k = `${r.descripcion.toLowerCase()}|${r.unidad.toLowerCase()}|${r.estado}`;
+    const g: Grupo = porArticulo.get(k) ?? { descripcion: r.descripcion, unidad: r.unidad, estado: r.estado, total: 0, urgencia: "no_urgente", ids: [], sedes: new Map<string, number>() };
     g.total += Number(r.cantidad);
     if (PESO[r.urgencia] < PESO[g.urgencia]) g.urgencia = r.urgencia;
     g.ids.push(r.id);
     g.sedes.set(r.pedido.sede.nombre, (g.sedes.get(r.pedido.sede.nombre) ?? 0) + Number(r.cantidad));
     porArticulo.set(k, g);
   }
-  const consolidado = [...porArticulo.values()].sort((a, b) => PESO[a.urgencia] - PESO[b.urgencia] || a.descripcion.localeCompare(b.descripcion));
+  const consolidado = [...porArticulo.values()].sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado] || PESO[a.urgencia] - PESO[b.urgencia] || a.descripcion.localeCompare(b.descripcion));
 
   type PedidoAgr = { id: number; sector: string; solicitante: string; autoriza: string; creado_en: string; items: Row[] };
   const porSede = new Map<string, { nombre: string; pedidos: Map<number, PedidoAgr> }>();
@@ -89,7 +111,7 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
   }
 
   const urgentes = rows.filter((r) => r.urgencia === "urgente").length;
-  const siguiente = SIGUIENTE[estado];
+  const hayAcciones = rows.some((r) => SIGUIENTE[r.estado]);
 
   return (
     <div className="grid gap-8">
@@ -112,6 +134,11 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
         </nav>
       </div>
 
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted" aria-label="Referencias">
+        <span className="flex flex-wrap items-center gap-2">Estado: {(Object.keys(ESTADO) as EstadoItem[]).map((e) => <Pill key={e} e={e} />)}</span>
+        <span className="flex flex-wrap items-center gap-3">Urgencia: {(Object.keys(URG) as Urgencia[]).map((u) => <span key={u}><span aria-hidden="true">{URG[u].forma}</span> {URG[u].label}</span>)}</span>
+      </div>
+
       <section className="grid grid-cols-3 gap-3">
         <Stat label="Artículos" value={rows.length} />
         <Stat label="Urgentes" value={urgentes} alerta={urgentes > 0} />
@@ -126,40 +153,6 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
       ) : (
         <>
           <section className="grid gap-3">
-            <h2 className="font-display text-xl font-bold">Por artículo</h2>
-            <div className="overflow-x-auto rounded-3xl border border-line bg-surface shadow-soft">
-              <table className="w-full text-sm">
-                <thead className="bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Artículo</th>
-                    <th className="px-4 py-3 text-right font-semibold">Total</th>
-                    <th className="px-4 py-3 font-semibold">Por sede</th>
-                    {siguiente && <th className="px-4 py-3"><span className="sr-only">Acción</span></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {consolidado.map((g) => (
-                    <tr key={g.ids.join("-")} className="border-t border-line align-top">
-                      <td className="px-4 py-3 font-medium">{g.descripcion}<Urg u={g.urgencia} /></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <span className="font-semibold">{fmtCant(g.total)}</span> <span className="text-muted">{g.unidad}</span>
-                      </td>
-                      <td className="px-4 py-3 text-muted">{[...g.sedes.entries()].map(([s, c]) => `${s} ${fmtCant(c)}`).join(" · ")}</td>
-                      {siguiente && (
-                        <td className="px-4 py-3 text-right">
-                          <form action={cambiarEstado.bind(null, g.ids, siguiente.estado)}>
-                            <button className="whitespace-nowrap rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:brightness-95">{siguiente.label}</button>
-                          </form>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="grid gap-3">
             <h2 className="font-display text-xl font-bold">Por sede</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {[...porSede.entries()].map(([id, s]) => (
@@ -173,25 +166,72 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
                         {p.sector} · Pide {p.solicitante} · Autoriza {p.autoriza}
                       </p>
                       <ul className="grid gap-2 text-sm">
-                        {p.items.map((i) => (
-                          <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                        {p.items.map((i) => {
+                          const siguiente = SIGUIENTE[i.estado];
+                          return (
+                          <li key={i.id} className={`flex flex-wrap items-baseline justify-between gap-2 rounded-xl border-l-[5px] px-3 py-2 ${ESTADO[i.estado].li}`}>
                             <span className="min-w-0">
                               <span className="font-medium">{fmtCant(Number(i.cantidad))} {i.unidad}</span> · {i.descripcion}
                               <Urg u={i.urgencia} />
                               {i.caracteristicas && <span className="block text-xs text-muted">{i.caracteristicas}</span>}
                             </span>
-                            {siguiente && (
-                              <form action={cambiarEstado.bind(null, [i.id], siguiente.estado)}>
-                                <button className="text-xs font-semibold text-brand hover:underline">{siguiente.label}</button>
-                              </form>
-                            )}
+                            <span className="flex items-center gap-3">
+                              <Pill e={i.estado} />
+                              {siguiente && (
+                                <form action={cambiarEstado.bind(null, [i.id], siguiente.estado)}>
+                                  <button className="text-xs font-semibold text-brand hover:underline">{siguiente.label}</button>
+                                </form>
+                              )}
+                            </span>
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                     </div>
                   ))}
                 </article>
               ))}
+            </div>
+          </section>
+
+          <section className="grid gap-3">
+            <h2 className="font-display text-xl font-bold">Por artículo</h2>
+            <div className="overflow-x-auto rounded-3xl border border-line bg-surface shadow-soft">
+              <table className="w-full text-sm">
+                <thead className="bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Artículo</th>
+                    <th className="px-4 py-3 font-semibold">Estado</th>
+                    <th className="px-4 py-3 text-right font-semibold">Total</th>
+                    <th className="px-4 py-3 font-semibold">Por sede</th>
+                    {hayAcciones && <th className="px-4 py-3"><span className="sr-only">Acción</span></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {consolidado.map((g) => {
+                    const siguiente = SIGUIENTE[g.estado];
+                    return (
+                    <tr key={g.ids.join("-")} className={`border-t border-line align-top ${ESTADO[g.estado].fila}`}>
+                      <td className={`px-4 py-3 font-medium ${ESTADO[g.estado].barra}`}>{g.descripcion}<Urg u={g.urgencia} /></td>
+                      <td className="px-4 py-3"><Pill e={g.estado} /></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <span className="font-semibold">{fmtCant(g.total)}</span> <span className="text-muted">{g.unidad}</span>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{[...g.sedes.entries()].map(([s, c]) => `${s} ${fmtCant(c)}`).join(" · ")}</td>
+                      {hayAcciones && (
+                        <td className="px-4 py-3 text-right">
+                          {siguiente && (
+                            <form action={cambiarEstado.bind(null, g.ids, siguiente.estado)}>
+                              <button className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-brand shadow-soft hover:brightness-95">{siguiente.label}</button>
+                            </form>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </section>
         </>

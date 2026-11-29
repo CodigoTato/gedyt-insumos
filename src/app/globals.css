@@ -4,7 +4,8 @@
    azul marino #1E3E6B para barra, botones y títulos; blanco y gris claro #F0F0F0 de fondo;
    verde agua #71BAB4 solo como acento (números destacados, detalles), como en el sitio. */
 :root {
-  --bg: #f3f2f1;
+  --bg: #f8f9fa;
+  color-scheme: light;
   --surface: #ffffff;
   --surface-2: #f0f0f0;
   --fg: #1e3e6b;
@@ -24,32 +25,6 @@
   --bad: #b8342a;
   --bad-soft: #fce8e6;
   --shadow: 0 1px 2px rgb(30 62 107 / 0.05), 0 8px 24px -12px rgb(30 62 107 / 0.14);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1d33;
-    --surface: #16294a;
-    --surface-2: #1c3157;
-    --fg: #eef2f7;
-    --muted: #a9b4c4;
-    --line: #2a4068;
-    --brand: #71bab4;
-    --brand-deep: #c4e6e2;
-    --brand-soft: #1f3a5c;
-    --brand-fg: #0f1d33;
-    --accent: #71bab4;
-    --accent-ink: #71bab4;
-    --logo-bg: #ffffff;
-    --ok: #8fd694;
-    --ok-soft: #173a1c;
-    --warn: #f2b65c;
-    --warn-soft: #3a2a12;
-    --bad: #ff8f85;
-    --bad-soft: #3d1b19;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
-    color-scheme: dark;
-  }
 }
 
 @theme inline {
