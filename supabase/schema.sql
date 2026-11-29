@@ -38,6 +38,7 @@ create table if not exists pedido_items (
   clasificacion text not null default 'no_productiva' check (clasificacion in ('no_productiva','productiva')),
   tipo text not null default 'habitual' check (tipo in ('habitual','especial','directa')),
   estado text not null default 'pendiente' check (estado in ('pendiente','comprado','entregado','rechazado')),
+  motivo_rechazo text, -- lo completa Compras al rechazar; la sede lo ve en Mis pedidos
   actualizado_en timestamptz not null default now()
 );
 
@@ -75,7 +76,6 @@ insert into sedes (id, nombre, orden) values
   ('santa-fe','Av. Santa Fe',6),
   ('aguero','Agüero',7),
   ('finochietto','Finochietto',8),
-  ('guardia','Guardia GEDYT',9),
   ('itac','ITAC',10),
   ('jonas-salk','Jonas Salk',11),
   ('ineba','INEBA',12),

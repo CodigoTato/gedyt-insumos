@@ -33,8 +33,11 @@ Pantallas:
 ## Base de datos
 
 Se crea corriendo, en este orden, en el SQL Editor de Supabase o con `supabase db query --remote=<ref> -f <archivo>`:
-1. `supabase/schema.sql`: tablas, reglas de acceso (RLS), las 16 sedes y el catálogo.
+1. `supabase/schema.sql`: tablas, reglas de acceso (RLS), las 15 sedes y el catálogo.
 2. `supabase/accesos.sql`: la tabla de PIN y la función `verificar_pin`.
+3. `supabase/2026-11-29-rechazo-y-guardia.sql`: solo para una base creada antes del 29/11. Agrega el motivo del rechazo y saca la sede "Guardia GEDYT".
+
+Pedidos de demostración (opcional): `supabase/demo-pedidos.sql` los carga y `supabase/demo-borrar.sql` los borra.
 
 Los PIN no están en el repo. Se cargan cifrados con `extensions.crypt('<pin>', extensions.gen_salt('bf'))`, y la lista para repartir se guarda fuera del repo.
 

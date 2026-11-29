@@ -8,7 +8,7 @@ import { Header } from "@/components/Header";
 // Pantalla del coordinador: lo que pidió su sede y en qué estado está cada artículo.
 // La sede sale de la sesión (el PIN), nunca de la URL.
 
-type Item = { id: number; descripcion: string; cantidad: number; unidad: string; urgencia: string; estado: EstadoItem };
+type Item = { id: number; descripcion: string; cantidad: number; unidad: string; urgencia: string; estado: EstadoItem; motivo_rechazo: string | null };
 type Pedido = { id: number; sector: string; solicitante: string; creado_en: string; items: Item[] };
 
 const ESTADO: Record<EstadoItem, { label: string; clase: string }> = {
@@ -36,7 +36,7 @@ async function MisPedidosContent() {
     getSedes(),
     db()
       .from("pedidos")
-      .select("id, sector, solicitante, creado_en, items:pedido_items(id, descripcion, cantidad, unidad, urgencia, estado)")
+      .select("id, sector, solicitante, creado_en, items:pedido_items(id, descripcion, cantidad, unidad, urgencia, estado, motivo_rechazo)")
       .eq("sede_id", sesion.sedeId)
       .order("creado_en", { ascending: false })
       .limit(30),
@@ -78,6 +78,9 @@ async function MisPedidosContent() {
                   <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-2 first:border-t-0 first:pt-0">
                     <span className="min-w-0">
                       <span className="font-medium">{fmtCant(Number(i.cantidad))} {i.unidad}</span> · {i.descripcion}
+                      {i.estado === "rechazado" && i.motivo_rechazo && (
+                        <span className="block text-xs font-medium text-bad">Motivo del rechazo: {i.motivo_rechazo}</span>
+                      )}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADO[i.estado].clase}`}>{ESTADO[i.estado].label}</span>
                   </li>

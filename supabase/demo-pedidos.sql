@@ -41,7 +41,7 @@ with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_or
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 48, 'Biblioratos', 2, 'Unidad', 'urgente', 'comprado', '2026-10-31T05:50:00-03:00'),
   ((select id from p), 112, 'Precintos Archibaires', 100, 'Unidad', 'no_urgente', 'entregado', '2026-10-31T05:50:00-03:00');
-with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('guardia', 'Limpieza', 'Federico Molina', 'Gerencia de Operaciones', '[DEMO] En limpieza pedimos papel higiénico (1), jabón líquido (6), lysoform (2), rejillas (4) y toallas para el dispenser del baño (3).', '2026-10-31T11:25:00-03:00') returning id)
+with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('juncal-3', 'Limpieza', 'Federico Molina', 'Gerencia de Operaciones', '[DEMO] En limpieza pedimos papel higiénico (1), jabón líquido (6), lysoform (2), rejillas (4) y toallas para el dispenser del baño (3).', '2026-10-31T11:25:00-03:00') returning id)
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 64, 'Papel higiénico', 1, 'Bolsón', 'no_urgente', 'comprado', '2026-10-31T11:25:00-03:00'),
   ((select id from p), 59, 'Jabón líquido x 5 litros', 6, 'Unidad', 'no_urgente', 'entregado', '2026-10-31T11:25:00-03:00'),
@@ -79,7 +79,7 @@ with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_or
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 62, 'Lysoform', 2, 'Unidad', 'mediana', 'entregado', '2026-11-09T05:32:00-03:00'),
   ((select id from p), 64, 'Papel higiénico', 2, 'Bolsón', 'no_urgente', 'entregado', '2026-11-09T05:32:00-03:00');
-with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('guardia', 'Archivo', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En archivo pedimos marcadores negros (4), biblioratos (2) y cajas de Archibaires (4).', '2026-11-07T04:22:00-03:00') returning id)
+with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('juncal-3', 'Archivo', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En archivo pedimos marcadores negros (4), biblioratos (2) y cajas de Archibaires (4).', '2026-11-07T04:22:00-03:00') returning id)
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 28, 'Marcador negro punta fina', 4, 'Unidad', 'mediana', 'entregado', '2026-11-07T04:22:00-03:00'),
   ((select id from p), 48, 'Biblioratos', 2, 'Unidad', 'mediana', 'comprado', '2026-11-07T04:22:00-03:00'),
@@ -90,7 +90,7 @@ insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, u
   ((select id from p), 28, 'Marcador negro punta fina', 4, 'Unidad', 'mediana', 'entregado', '2026-10-28T09:13:00-03:00'),
   ((select id from p), 108, 'Caja de Archibaires completa (base, tapa, bolsa, precintos y etiquetas)', 1, 'Unidad', 'no_urgente', 'entregado', '2026-10-28T09:13:00-03:00'),
   ((select id from p), 112, 'Precintos Archibaires', 50, 'Unidad', 'mediana', 'rechazado', '2026-10-28T09:13:00-03:00');
-with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('guardia', 'Consultorios', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En consultorios falta recetarios Gedyt (3), post-it (2) y biromes azules (20).', '2026-11-13T05:10:00-03:00') returning id)
+with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('juncal-3', 'Consultorios', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En consultorios falta recetarios Gedyt (3), post-it (2) y biromes azules (20).', '2026-11-13T05:10:00-03:00') returning id)
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 101, 'Recetarios Gedyt', 3, 'Block', 'no_urgente', 'comprado', '2026-11-13T05:10:00-03:00'),
   ((select id from p), 24, 'Post-it', 2, 'Unidad', 'mediana', 'pendiente', '2026-11-13T05:10:00-03:00'),
@@ -111,7 +111,7 @@ with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_or
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 35, 'Resaltador', 4, 'Unidad', 'urgente', 'rechazado', '2026-11-07T11:45:00-03:00'),
   ((select id from p), 28, 'Marcador negro punta fina', 3, 'Unidad', 'no_urgente', 'entregado', '2026-11-07T11:45:00-03:00');
-with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('guardia', 'Recepción', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En recepción pedimos talonarios de turnos (6), edulcorante (4), yerba (2), café (4) y vasitos del dispenser (10).', '2026-11-16T11:24:00-03:00') returning id)
+with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('juncal-3', 'Recepción', 'Federico Molina', 'Jefa de Connect 360', '[DEMO] En recepción pedimos talonarios de turnos (6), edulcorante (4), yerba (2), café (4) y vasitos del dispenser (10).', '2026-11-16T11:24:00-03:00') returning id)
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 102, 'Talonario de turnos', 6, 'Block', 'no_urgente', 'pendiente', '2026-11-16T11:24:00-03:00'),
   ((select id from p), 57, 'Edulcorante líquido', 4, 'Unidad', 'no_urgente', 'comprado', '2026-11-16T11:24:00-03:00'),
@@ -161,7 +161,7 @@ insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, u
   ((select id from p), 38, 'Rollos de posnet', 20, 'Unidad', 'no_urgente', 'pendiente', '2026-11-22T03:16:00-03:00'),
   ((select id from p), 57, 'Edulcorante líquido', 2, 'Unidad', 'no_urgente', 'pendiente', '2026-11-22T03:16:00-03:00'),
   ((select id from p), 61, 'Leche x 1 litro', 4, 'Unidad', 'no_urgente', 'pendiente', '2026-11-22T03:16:00-03:00');
-with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('guardia', 'Recepción', 'Federico Molina', 'Gerencia de Operaciones', '[DEMO] En recepción falta leche (2) y yerba (2).', '2026-10-31T08:07:00-03:00') returning id)
+with p as (insert into pedidos (sede_id, sector, solicitante, autoriza, texto_original, creado_en) values ('juncal-3', 'Recepción', 'Federico Molina', 'Gerencia de Operaciones', '[DEMO] En recepción falta leche (2) y yerba (2).', '2026-10-31T08:07:00-03:00') returning id)
 insert into pedido_items (pedido_id, insumo_id, descripcion, cantidad, unidad, urgencia, estado, actualizado_en) values
   ((select id from p), 61, 'Leche x 1 litro', 2, 'Unidad', 'urgente', 'entregado', '2026-10-31T08:07:00-03:00'),
   ((select id from p), 75, 'Yerba x 1 kg', 2, 'Unidad', 'urgente', 'entregado', '2026-10-31T08:07:00-03:00');

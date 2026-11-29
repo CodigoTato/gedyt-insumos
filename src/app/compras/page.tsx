@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { db, type EstadoItem } from "@/lib/db";
-import { cambiarEstado } from "@/app/actions";
+import { cambiarEstado, rechazar } from "@/app/actions";
 import { Header } from "@/components/Header";
+import { RechazarForm } from "@/components/RechazarForm";
 
 type Urgencia = "urgente" | "mediana" | "no_urgente";
 type Row = {
@@ -14,6 +15,7 @@ type Row = {
   caracteristicas: string;
   urgencia: Urgencia;
   estado: EstadoItem;
+  motivo_rechazo: string | null;
   pedido: { id: number; sector: string; solicitante: string; autoriza: string; creado_en: string; sede: { id: string; nombre: string } };
 };
 
@@ -42,6 +44,7 @@ function Pill({ e }: { e: EstadoItem }) {
 const SIGUIENTE: Partial<Record<EstadoItem, { estado: EstadoItem; label: string }>> = {
   pendiente: { estado: "comprado", label: "Marcar comprado" },
   comprado: { estado: "entregado", label: "Marcar entregado" },
+  rechazado: { estado: "pendiente", label: "Volver a pendiente" },
 };
 
 const PESO: Record<Urgencia, number> = { urgente: 0, mediana: 1, no_urgente: 2 };
@@ -80,21 +83,22 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
   let query = db()
     .from("pedido_items")
     .select(
-      "id, descripcion, cantidad, unidad, caracteristicas, urgencia, estado, pedido:pedidos!inner(id, sector, solicitante, autoriza, creado_en, sede:sedes!inner(id, nombre))",
+      "id, descripcion, cantidad, unidad, caracteristicas, urgencia, estado, motivo_rechazo, pedido:pedidos!inner(id, sector, solicitante, autoriza, creado_en, sede:sedes!inner(id, nombre))",
     );
   if (estado !== "todos") query = query.eq("estado", estado);
   const { data, error } = await query.order("id", { ascending: false }).limit(500);
   if (error) throw error;
   const rows = data as unknown as Row[];
 
-  type Grupo = { descripcion: string; unidad: string; estado: EstadoItem; total: number; urgencia: Urgencia; ids: number[]; sedes: Map<string, number> };
+  type Grupo = { descripcion: string; unidad: string; estado: EstadoItem; total: number; urgencia: Urgencia; ids: number[]; sedes: Map<string, number>; motivos: Set<string> };
   const porArticulo = new Map<string, Grupo>();
   for (const r of rows) {
     const k = `${r.descripcion.toLowerCase()}|${r.unidad.toLowerCase()}|${r.estado}`;
-    const g: Grupo = porArticulo.get(k) ?? { descripcion: r.descripcion, unidad: r.unidad, estado: r.estado, total: 0, urgencia: "no_urgente", ids: [], sedes: new Map<string, number>() };
+    const g: Grupo = porArticulo.get(k) ?? { descripcion: r.descripcion, unidad: r.unidad, estado: r.estado, total: 0, urgencia: "no_urgente", ids: [], sedes: new Map<string, number>(), motivos: new Set<string>() };
     g.total += Number(r.cantidad);
     if (PESO[r.urgencia] < PESO[g.urgencia]) g.urgencia = r.urgencia;
     g.ids.push(r.id);
+    if (r.motivo_rechazo) g.motivos.add(r.motivo_rechazo);
     g.sedes.set(r.pedido.sede.nombre, (g.sedes.get(r.pedido.sede.nombre) ?? 0) + Number(r.cantidad));
     porArticulo.set(k, g);
   }
@@ -111,22 +115,22 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
   }
 
   const urgentes = rows.filter((r) => r.urgencia === "urgente").length;
-  const hayAcciones = rows.some((r) => SIGUIENTE[r.estado]);
+  const hayAcciones = rows.some((r) => SIGUIENTE[r.estado] || r.estado === "pendiente");
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand">Departamento de Compras</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-brand-deep sm:text-4xl">Pedidos de las sedes</h1>
         </div>
-        <nav className="inline-flex rounded-full bg-surface p-1 shadow-soft" aria-label="Estado">
+        <nav className="inline-flex max-w-full overflow-x-auto rounded-full bg-surface p-1 shadow-soft" aria-label="Estado">
           {TABS.map((t) => (
             <Link
               key={t.id}
               href={`/compras?estado=${t.id}`}
               aria-current={t.id === estado ? "page" : undefined}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${t.id === estado ? "bg-brand text-brand-fg" : "text-muted hover:text-fg"}`}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:px-4 ${t.id === estado ? "bg-brand text-brand-fg" : "text-muted hover:text-fg"}`}
             >
               {t.label}
             </Link>
@@ -152,7 +156,7 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
         </div>
       ) : (
         <>
-          <section className="grid gap-3">
+          <section className="grid grid-cols-1 gap-3">
             <h2 className="font-display text-xl font-bold">Por sede</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {[...porSede.entries()].map(([id, s]) => (
@@ -174,14 +178,16 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
                               <span className="font-medium">{fmtCant(Number(i.cantidad))} {i.unidad}</span> · {i.descripcion}
                               <Urg u={i.urgencia} />
                               {i.caracteristicas && <span className="block text-xs text-muted">{i.caracteristicas}</span>}
+                              {i.estado === "rechazado" && i.motivo_rechazo && <span className="block text-xs font-medium text-bad">Motivo: {i.motivo_rechazo}</span>}
                             </span>
-                            <span className="flex items-center gap-3">
+                            <span className="flex flex-wrap items-center gap-3">
                               <Pill e={i.estado} />
                               {siguiente && (
                                 <form action={cambiarEstado.bind(null, [i.id], siguiente.estado)}>
                                   <button className="text-xs font-semibold text-brand hover:underline">{siguiente.label}</button>
                                 </form>
                               )}
+                              {i.estado === "pendiente" && <RechazarForm action={rechazar.bind(null, [i.id])} />}
                             </span>
                           </li>
                           );
@@ -194,9 +200,15 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
             </div>
           </section>
 
-          <section className="grid gap-3">
-            <h2 className="font-display text-xl font-bold">Por artículo</h2>
-            <div className="overflow-x-auto rounded-3xl border border-line bg-surface shadow-soft">
+          <section className="grid grid-cols-1 gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-xl font-bold">Por artículo</h2>
+              {/* <a> y no <Link>: es una descarga, no una página */}
+              <a href={`/compras/exportar?estado=${estado}`} download className="btn-ghost text-sm">
+                <span aria-hidden="true">↓</span> Exportar a Excel
+              </a>
+            </div>
+            <div className="relative overflow-x-auto rounded-3xl border border-line bg-surface shadow-soft">
               <table className="w-full text-sm">
                 <thead className="bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
                   <tr>
@@ -212,7 +224,10 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
                     const siguiente = SIGUIENTE[g.estado];
                     return (
                     <tr key={g.ids.join("-")} className={`border-t border-line align-top ${ESTADO[g.estado].fila}`}>
-                      <td className={`px-4 py-3 font-medium ${ESTADO[g.estado].barra}`}>{g.descripcion}<Urg u={g.urgencia} /></td>
+                      <td className={`px-4 py-3 font-medium ${ESTADO[g.estado].barra}`}>
+                        {g.descripcion}<Urg u={g.urgencia} />
+                        {g.motivos.size > 0 && <span className="block text-xs font-medium text-bad">Motivo: {[...g.motivos].join(" · ")}</span>}
+                      </td>
                       <td className="px-4 py-3"><Pill e={g.estado} /></td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <span className="font-semibold">{fmtCant(g.total)}</span> <span className="text-muted">{g.unidad}</span>
@@ -220,11 +235,14 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
                       <td className="px-4 py-3 text-muted">{[...g.sedes.entries()].map(([s, c]) => `${s} ${fmtCant(c)}`).join(" · ")}</td>
                       {hayAcciones && (
                         <td className="px-4 py-3 text-right">
-                          {siguiente && (
-                            <form action={cambiarEstado.bind(null, g.ids, siguiente.estado)}>
-                              <button className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-brand shadow-soft hover:brightness-95">{siguiente.label}</button>
-                            </form>
-                          )}
+                          <div className="flex flex-col items-end gap-2">
+                            {siguiente && (
+                              <form action={cambiarEstado.bind(null, g.ids, siguiente.estado)}>
+                                <button className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-brand shadow-soft hover:brightness-95">{siguiente.label}</button>
+                              </form>
+                            )}
+                            {g.estado === "pendiente" && <RechazarForm action={rechazar.bind(null, g.ids)} cantidad={g.ids.length} boton="pill" flotante={false} />}
+                          </div>
                         </td>
                       )}
                     </tr>

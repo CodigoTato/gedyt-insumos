@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cerrarSesion, getSesion, iniciarSesion, sesionParaPin, type Sesion } from "@/lib/auth";
 import { db, getInsumos, type EstadoItem } from "@/lib/db";
 import { interpretarPedido, itemSchema, type Interpretacion } from "@/lib/ai";
+import { textoRechazo } from "@/lib/rechazo";
 
 export async function login(_prev: { error?: string } | undefined, formData: FormData) {
   const pin = String(formData.get("pin") ?? "");
@@ -100,17 +101,49 @@ export async function confirmarPedido(
   }
 }
 
-const estados: EstadoItem[] = ["pendiente", "comprado", "entregado", "rechazado"];
+// Para rechazar se usa rechazar(), que exige el motivo. Volver a "pendiente" borra el motivo anterior.
+const estados: EstadoItem[] = ["pendiente", "comprado", "entregado"];
+
+const idsSchema = z.array(z.number().int().positive()).min(1).max(500);
 
 export async function cambiarEstado(itemIds: number[], estado: EstadoItem) {
   const sesion = await guard();
   if (sesion.rol !== "admin") throw new Error("Solo Compras puede cambiar el estado de un pedido.");
-  if (!estados.includes(estado) || itemIds.length === 0) return;
+  const ids = idsSchema.safeParse(itemIds);
+  if (!estados.includes(estado) || !ids.success) return;
   const { error } = await db()
     .from("pedido_items")
-    .update({ estado, actualizado_en: new Date().toISOString() })
-    .in("id", itemIds);
+    .update({ estado, motivo_rechazo: null, actualizado_en: new Date().toISOString() })
+    .in("id", ids.data);
   if (error) throw error;
   revalidatePath("/compras");
   revalidatePath("/mis-pedidos");
+}
+
+/** Compras rechaza uno o varios artículos pendientes, con un motivo que después ve la sede. */
+export async function rechazar(
+  itemIds: number[],
+  _prev: { error?: string; ok?: boolean } | undefined,
+  formData: FormData,
+): Promise<{ error?: string; ok?: boolean }> {
+  try {
+    const sesion = await guard();
+    if (sesion.rol !== "admin") return { error: "Solo Compras puede rechazar un pedido." };
+    const ids = idsSchema.safeParse(itemIds);
+    if (!ids.success) return { error: "No hay artículos para rechazar." };
+    const motivo = textoRechazo(String(formData.get("motivo") ?? ""), String(formData.get("detalle") ?? ""));
+    if (!motivo) return { error: "Elegí un motivo. Si es \"Otro motivo\", escribí cuál." };
+    const { error } = await db()
+      .from("pedido_items")
+      .update({ estado: "rechazado", motivo_rechazo: motivo, actualizado_en: new Date().toISOString() })
+      .in("id", ids.data)
+      .eq("estado", "pendiente"); // solo se rechaza lo que todavía no se compró
+    if (error) throw error;
+    revalidatePath("/compras");
+    revalidatePath("/mis-pedidos");
+    return { ok: true };
+  } catch (e) {
+    console.error("rechazar", e);
+    return { error: "No se pudo rechazar. Probá de nuevo." };
+  }
 }
