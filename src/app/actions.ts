@@ -40,7 +40,8 @@ export async function interpretar(
   texto: string,
 ): Promise<{ ok: true; data: Interpretacion } | { ok: false; error: string }> {
   try {
-    await guard();
+    const sesion = await guard();
+    if (sesion.rol === "visor") return { ok: false, error: "Este acceso es de solo lectura." };
     const limpio = texto.trim();
     if (limpio.length < 3) return { ok: false, error: "Escribí qué falta en la sede." };
     if (limpio.length > 2000) return { ok: false, error: "El texto es muy largo. Dividilo en dos pedidos." };
@@ -67,6 +68,7 @@ export async function confirmarPedido(
 ): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   try {
     const sesion = await guard();
+    if (sesion.rol === "visor") return { ok: false, error: "Este acceso es de solo lectura." };
     // Un PIN de sede solo puede pedir para su propia sede, diga lo que diga el formulario.
     const parsed = pedidoSchema.safeParse(sesion.rol === "sede" ? { ...input, sede_id: sesion.sedeId } : input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá el pedido." };

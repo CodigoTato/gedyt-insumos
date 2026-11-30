@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getSesion } from "@/lib/auth";
 import { getSedes } from "@/lib/db";
 import { LoginForm } from "@/components/LoginForm";
@@ -24,6 +25,7 @@ async function HomeContent() {
     );
   }
 
+  if (sesion.rol === "visor") redirect("/compras");
   const sede = sesion.rol === "sede" ? (await getSedes()).find((s) => s.id === sesion.sedeId)?.nombre : null;
 
   return (

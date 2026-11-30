@@ -6,7 +6,7 @@
 create table if not exists accesos (
   id bigint generated always as identity primary key,
   pin_hash text not null,
-  rol text not null check (rol in ('admin','sede')),
+  rol text not null check (rol in ('admin','sede','visor')),
   sede_id text references sedes(id),
   activo boolean not null default true,
   creado_en timestamptz not null default now(),

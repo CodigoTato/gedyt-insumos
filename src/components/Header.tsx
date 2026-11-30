@@ -35,14 +35,14 @@ async function Nav({ seccion }: { seccion?: string }) {
   const sede = sesion.rol === "sede" ? (await getSedes()).find((s) => s.id === sesion.sedeId)?.nombre : null;
   return (
     <nav className="flex items-center gap-1 text-sm">
-      <NavLink href="/pedir" activo={seccion === "pedir"}>Pedir</NavLink>
-      {sesion.rol === "admin" ? (
+      {sesion.rol !== "visor" && <NavLink href="/pedir" activo={seccion === "pedir"}>Pedir</NavLink>}
+      {sesion.rol !== "sede" ? (
         <NavLink href="/compras" activo={seccion === "compras"}>Compras</NavLink>
       ) : (
         <NavLink href="/mis-pedidos" activo={seccion === "mis-pedidos"}>Mis pedidos</NavLink>
       )}
       <span className="ml-2 hidden rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-muted md:inline">
-        {sesion.rol === "admin" ? "Admin" : sede}
+        {sesion.rol === "admin" ? "Admin" : sesion.rol === "visor" ? "Solo lectura" : sede}
       </span>
       <form action={salir}>
         <button className="rounded-full px-3 py-1.5 font-medium text-muted hover:text-fg">Salir</button>

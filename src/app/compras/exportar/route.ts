@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { getSesion } from "@/lib/auth";
-import { db, type EstadoItem } from "@/lib/db";
+import { db, pedidosDePrueba, type EstadoItem } from "@/lib/db";
 
 // Exportar a Excel (pedido de Compras, 27/11/2026): baja lo que se ve en el tablero para armar
 // el pedido a cada proveedor y, más adelante, importarlo en Calypso. Respeta la solapa elegida (?estado=).
@@ -44,7 +44,7 @@ function encabezado(ws: ExcelJS.Worksheet) {
 
 export async function GET(request: Request) {
   const sesion = await getSesion();
-  if (sesion?.rol !== "admin") return new Response("Solo Compras puede exportar los pedidos.", { status: 401 });
+  if (sesion?.rol !== "admin" && sesion?.rol !== "visor") return new Response("Solo Compras puede exportar los pedidos.", { status: 401 });
 
   const pedido = new URL(request.url).searchParams.get("estado");
   const estado = ESTADOS.find((e) => e === pedido) ?? "pendiente";
@@ -55,6 +55,7 @@ export async function GET(request: Request) {
       "id, descripcion, cantidad, unidad, caracteristicas, urgencia, estado, motivo_rechazo, pedido:pedidos!inner(id, sector, solicitante, autoriza, creado_en, sede:sedes!inner(nombre, orden))",
     );
   if (estado !== "todos") query = query.eq("estado", estado);
+  if (sesion.rol === "visor") query = query.in("pedido_id", await pedidosDePrueba()); // solo datos de prueba
   const { data, error } = await query.order("id", { ascending: false }).limit(2000);
   if (error) {
     console.error("exportar", error);

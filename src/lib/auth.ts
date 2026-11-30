@@ -7,7 +7,9 @@ import { db } from "@/lib/db";
 // Acceso por PIN (decisión 23/11/2026): un PIN por sede y un PIN admin.
 // La sesión es una cookie firmada con SESSION_SECRET: dice el rol y la sede, y nadie la puede falsificar a mano.
 
-export type Sesion = { rol: "admin" } | { rol: "sede"; sedeId: string };
+// "visor": acceso de prueba para la revisión entre pares. Ve el tablero de Compras en solo lectura
+// y únicamente pedidos de demostración o de la Sede de prueba (nunca pedidos reales de Gedyt).
+export type Sesion = { rol: "admin" } | { rol: "visor" } | { rol: "sede"; sedeId: string };
 
 const COOKIE = "insumos_sesion";
 
@@ -31,6 +33,7 @@ function leer(valor: string | undefined): Sesion | null {
   try {
     const s = JSON.parse(Buffer.from(datos, "base64url").toString());
     if (s?.rol === "admin") return { rol: "admin" };
+    if (s?.rol === "visor") return { rol: "visor" };
     if (s?.rol === "sede" && typeof s.sedeId === "string") return { rol: "sede", sedeId: s.sedeId };
   } catch {}
   return null;
@@ -48,9 +51,10 @@ export async function requireAuth(): Promise<Sesion> {
   return s;
 }
 
-export async function requireAdmin(): Promise<Sesion> {
+/** Tablero de Compras: el admin (todo) o el visor (solo lectura, solo datos de prueba). */
+export async function requireCompras(): Promise<{ rol: "admin" } | { rol: "visor" }> {
   const s = await requireAuth();
-  if (s.rol !== "admin") redirect("/");
+  if (s.rol === "sede") redirect("/");
   return s;
 }
 
@@ -62,6 +66,7 @@ export async function sesionParaPin(pin: string): Promise<Sesion | null> {
   if (error) throw error;
   const fila = (data as { rol: string; sede_id: string | null }[] | null)?.[0];
   if (fila?.rol === "admin") return { rol: "admin" };
+  if (fila?.rol === "visor") return { rol: "visor" };
   if (fila?.rol === "sede" && fila.sede_id) return { rol: "sede", sedeId: fila.sede_id };
   return null;
 }

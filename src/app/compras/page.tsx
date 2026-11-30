@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
-import { db, type EstadoItem } from "@/lib/db";
+import { requireCompras } from "@/lib/auth";
+import { db, pedidosDePrueba, type EstadoItem } from "@/lib/db";
 import { cambiarEstado, rechazar } from "@/app/actions";
 import { Header } from "@/components/Header";
 import { RechazarForm } from "@/components/RechazarForm";
@@ -76,7 +76,8 @@ function Urg({ u }: { u: Urgencia }) {
 }
 
 async function ComprasContent({ searchParams }: { searchParams: PageProps<"/compras">["searchParams"] }) {
-  await requireAdmin();
+  const sesion = await requireCompras();
+  const editable = sesion.rol === "admin"; // el visor (revisión entre pares) solo mira
   const sp = await searchParams;
   const estado: Tab = TABS.find((t) => t.id === sp.estado)?.id ?? "pendiente";
 
@@ -86,6 +87,7 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
       "id, descripcion, cantidad, unidad, caracteristicas, urgencia, estado, motivo_rechazo, pedido:pedidos!inner(id, sector, solicitante, autoriza, creado_en, sede:sedes!inner(id, nombre))",
     );
   if (estado !== "todos") query = query.eq("estado", estado);
+  if (!editable) query = query.in("pedido_id", await pedidosDePrueba());
   const { data, error } = await query.order("id", { ascending: false }).limit(500);
   if (error) throw error;
   const rows = data as unknown as Row[];
@@ -115,7 +117,7 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
   }
 
   const urgentes = rows.filter((r) => r.urgencia === "urgente").length;
-  const hayAcciones = rows.some((r) => SIGUIENTE[r.estado] || r.estado === "pendiente");
+  const hayAcciones = editable && rows.some((r) => SIGUIENTE[r.estado] || r.estado === "pendiente");
 
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -137,6 +139,12 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
           ))}
         </nav>
       </div>
+
+      {!editable && (
+        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-muted">
+          <span className="font-semibold text-fg">Acceso de prueba, solo lectura.</span> Ves los pedidos de demostración y los de la Sede de prueba. Compras, desde su acceso, marca cada artículo como comprado o entregado, o lo rechaza con un motivo.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted" aria-label="Referencias">
         <span className="flex flex-wrap items-center gap-2">Estado: {(Object.keys(ESTADO) as EstadoItem[]).map((e) => <Pill key={e} e={e} />)}</span>
@@ -182,12 +190,12 @@ async function ComprasContent({ searchParams }: { searchParams: PageProps<"/comp
                             </span>
                             <span className="flex flex-wrap items-center gap-3">
                               <Pill e={i.estado} />
-                              {siguiente && (
+                              {editable && siguiente && (
                                 <form action={cambiarEstado.bind(null, [i.id], siguiente.estado)}>
                                   <button className="text-xs font-semibold text-brand hover:underline">{siguiente.label}</button>
                                 </form>
                               )}
-                              {i.estado === "pendiente" && <RechazarForm action={rechazar.bind(null, [i.id])} />}
+                              {editable && i.estado === "pendiente" && <RechazarForm action={rechazar.bind(null, [i.id])} />}
                             </span>
                           </li>
                           );
