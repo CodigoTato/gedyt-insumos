@@ -37,6 +37,8 @@ Se crea corriendo, en este orden, en el SQL Editor de Supabase o con `supabase d
 2. `supabase/accesos.sql`: la tabla de PIN y la función `verificar_pin`.
 3. `supabase/2026-11-29-rechazo-y-guardia.sql`: solo para una base creada antes del 29/11. Agrega el motivo del rechazo y saca la sede "Guardia GEDYT".
 
+4. `supabase/2026-11-30-acceso-de-prueba.sql`: el rol "visor" (Compras en solo lectura, ve solo pedidos de demostración y de la Sede de prueba) y la Sede de prueba, para la revisión entre pares.
+
 Pedidos de demostración (opcional): `supabase/demo-pedidos.sql` los carga y `supabase/demo-borrar.sql` los borra.
 
 Los PIN no están en el repo. Se cargan cifrados con `extensions.crypt('<pin>', extensions.gen_salt('bf'))`, y la lista para repartir se guarda fuera del repo.
