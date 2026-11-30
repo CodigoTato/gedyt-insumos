@@ -62,7 +62,9 @@ Lo que dijo de la app: es mejor que el Excel, que "muchas veces se rompía". Val
 | Fecha de entrega visible para la sede | Próximo paso |
 
 ## Bugs de la Actividad 2 (Jornada 3)
-_Completar: los 3 bugs elegidos, con URL, pasos, qué se esperaba, qué pasó y cómo se arregló._
+1. **Faltaba el botón Rechazar.** `/compras?estado=pendiente`. Pasos: entrar como admin, ir a Pendientes, buscar "Rollos de Postnet" (los maneja Tesorería). Se esperaba poder rechazarlo. Pasó que solo existía "Marcar comprado", aunque la base ya tenía el estado "rechazado". Lo encontró la usuaria (Compras) en la prueba del 27/11. Arreglo: botón Rechazar con motivo obligatorio, visible para la sede, y "Volver a pendiente".
+2. **En el celular la página se desplazaba hacia el costado.** `/compras` en 390 px. Se esperaba que todo entrara en el ancho. Pasó que se desplazaba 88 px. Causa: el texto oculto para lectores de pantalla del encabezado de la tabla (posición absoluta) se escapaba del contenedor con scroll, y las 5 solapas de estado no entraban. Arreglo: el contenedor de la tabla pasó a ser su referencia de posición, las solapas se deslizan dentro de su barra y las columnas tienen ancho máximo.
+3. **El formulario de rechazo se vaciaba.** Rechazar → "Otro motivo" sin detalle → Confirmar. Se esperaba que pidiera el detalle sin perder lo elegido. Pasó que el servidor devolvía el error y el formulario se vaciaba (React lo reinicia después de cada envío). Arreglo: si el motivo es "Otro", el navegador exige el detalle antes de enviar; el servidor lo sigue validando.
 
 ## Próximos pasos
 1. Piloto con un coordinador real.
